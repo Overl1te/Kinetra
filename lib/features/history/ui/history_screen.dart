@@ -1,8 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:shared_preferences/shared_preferences.dart';
-// Добавь intl в pubspec.yaml если хочешь красивые даты, или используй .toString()
 import '../data/workout_record.dart';
 
+/// Экран истории. Показывает список всех сохраненных сессий.
 class HistoryScreen extends StatefulWidget {
   const HistoryScreen({super.key});
 
@@ -19,6 +19,7 @@ class _HistoryScreenState extends State<HistoryScreen> {
     _loadHistory();
   }
 
+  /// Загрузка истории из памяти.
   Future<void> _loadHistory() async {
     final prefs = await SharedPreferences.getInstance();
     final String? historyString = prefs.getString('history_list');
@@ -29,6 +30,7 @@ class _HistoryScreenState extends State<HistoryScreen> {
     }
   }
 
+  /// Полная очистка истории.
   Future<void> _clearHistory() async {
     final prefs = await SharedPreferences.getInstance();
     await prefs.remove('history_list');
@@ -73,7 +75,7 @@ class _HistoryScreenState extends State<HistoryScreen> {
                       style: TextStyle(color: Colors.grey[500]),
                     ),
                     trailing: Text(
-                      record.type == 'plank' ? "${record.count} сек" : "${record.count} раз",
+                      record.type.contains('plank') ? "${record.count} сек" : "${record.count} раз",
                       style: const TextStyle(color: Colors.greenAccent, fontSize: 20, fontWeight: FontWeight.bold),
                     ),
                   ),
@@ -83,25 +85,25 @@ class _HistoryScreenState extends State<HistoryScreen> {
     );
   }
 
+  /// Иконка для списка истории.
   Icon _getIcon(String type) {
-    switch (type) {
-      case 'squat': return const Icon(Icons.accessibility_new, color: Colors.green);
-      case 'pushUp': return const Icon(Icons.fitness_center, color: Colors.orange);
-      case 'plank': return const Icon(Icons.timer, color: Colors.blue);
-      case 'jumpingJack': return const Icon(Icons.nordic_walking, color: Colors.purple); // Иконка прыжка
-      case 'lunge': return const Icon(Icons.directions_walk, color: Colors.red);
-      default: return const Icon(Icons.sports, color: Colors.white);
-    }
+    if (type.contains('squat')) return const Icon(Icons.accessibility_new, color: Colors.green);
+    if (type.contains('pushUp')) return const Icon(Icons.fitness_center, color: Colors.orange);
+    if (type.contains('plank')) return const Icon(Icons.timer, color: Colors.blue);
+    if (type.contains('jumpingJack')) return const Icon(Icons.nordic_walking, color: Colors.purple);
+    if (type.contains('lunge')) return const Icon(Icons.directions_walk, color: Colors.red);
+    return const Icon(Icons.sports, color: Colors.white);
   }
 
+  /// Человекочитаемое название.
   String _getName(String type) {
-    switch (type) {
-      case 'squat': return "Приседания";
-      case 'pushUp': return "Отжимания";
-      case 'plank': return "Планка";
-      case 'jumpingJack': return "Прыжки (Jacks)";
-      case 'lunge': return "Выпады";
-      default: return type;
-    }
+    if (type.contains('squat')) return "Приседания";
+    if (type.contains('pushUp')) return "Отжимания";
+    if (type.contains('plank')) return "Планка";
+    if (type.contains('jumpingJack')) return "Прыжки";
+    if (type.contains('lunge')) return "Выпады";
+    if (type.contains('bicepCurl')) return "Бицепс";
+    if (type.contains('sitUp')) return "Пресс";
+    return type;
   }
 }

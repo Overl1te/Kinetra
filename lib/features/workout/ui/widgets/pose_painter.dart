@@ -1,15 +1,18 @@
+// ignore_for_file: deprecated_member_use
+
 import 'dart:io';
 import 'package:flutter/material.dart';
 import 'package:google_mlkit_pose_detection/google_mlkit_pose_detection.dart';
 import '../../logic/workout_logic.dart';
 
+/// Класс для отрисовки скелета и углов поверх изображения с камеры.
 class PosePainter extends CustomPainter {
   final Pose? pose;
   final Size imageSize;
   final InputImageRotation rotation;
   final bool isFrontCamera;
   final ExerciseType currentExercise;
-  final bool showSkeleton; // 👈 Новый флаг
+  final bool showSkeleton;
 
   PosePainter(
     this.pose, 
@@ -17,7 +20,7 @@ class PosePainter extends CustomPainter {
     this.rotation, 
     this.isFrontCamera, 
     this.currentExercise,
-    this.showSkeleton // 👈 В конструктор
+    this.showSkeleton
   );
 
   @override
@@ -27,13 +30,13 @@ class PosePainter extends CustomPainter {
     final paintLine = Paint()
       ..style = PaintingStyle.stroke
       ..strokeWidth = 3.0
-      ..color = Colors.white.withValues(alpha: 0.6);
+      ..color = Colors.white.withOpacity(0.6);
 
     final paintPoint = Paint()
       ..style = PaintingStyle.fill
       ..color = Colors.redAccent;
 
-    // --- Функции трансляции координат (те же) ---
+    // --- Функции трансляции координат для соответствия экрану ---
     double translateX(double x, InputImageRotation rotation, Size size, Size absoluteImageSize) {
       switch (rotation) {
         case InputImageRotation.rotation90deg:
@@ -71,7 +74,7 @@ class PosePainter extends CustomPainter {
       }
     }
 
-    // --- РИСУЕМ СКЕЛЕТ ТОЛЬКО ЕСЛИ ВКЛЮЧЕНО ---
+    // --- Отрисовка полного скелета (если включено в настройках) ---
     if (showSkeleton) {
       // Руки
       paintLineBetween(PoseLandmarkType.leftShoulder, PoseLandmarkType.leftElbow);
@@ -89,7 +92,7 @@ class PosePainter extends CustomPainter {
       paintLineBetween(PoseLandmarkType.rightHip, PoseLandmarkType.rightKnee);
       paintLineBetween(PoseLandmarkType.rightKnee, PoseLandmarkType.rightAnkle);
       
-      // Точки
+      // Точки суставов
       pose!.landmarks.forEach((_, landmark) {
         if (landmark.likelihood > 0.5) {
           canvas.drawCircle(getOffset(landmark), 5, paintPoint);
@@ -97,18 +100,20 @@ class PosePainter extends CustomPainter {
       });
     }
 
-    // --- УМНАЯ ДУГА (Рисуем всегда или по желанию) ---
+    // --- Отрисовка угла упражнения (всегда) ---
     void drawAngleArc(PoseLandmark p1, PoseLandmark p2, PoseLandmark p3) {
       if (p1.likelihood < 0.5 || p2.likelihood < 0.5 || p3.likelihood < 0.5) return;
       final center = getOffset(p2);
+      // Визуализация сустава
       canvas.drawCircle(center, 8, Paint()..color = Colors.greenAccent);
-      canvas.drawCircle(center, 12, Paint()..color = Colors.greenAccent.withValues(alpha: 0.3)..style = PaintingStyle.stroke..strokeWidth=2);
-      // Линии угла рисуем даже если скелет выключен, чтобы видеть геометрию упражнения
+      canvas.drawCircle(center, 12, Paint()..color = Colors.greenAccent.withOpacity(0.3)..style = PaintingStyle.stroke..strokeWidth=2);
+      
+      // Линии угла
       canvas.drawLine(getOffset(p1), center, paintLine..color = Colors.greenAccent);
       canvas.drawLine(getOffset(p3), center, paintLine..color = Colors.greenAccent);
     }
 
-    // Рисуем дугу в зависимости от упражнения
+    // Рисуем дугу в зависимости от выбранного упражнения
     if (currentExercise == ExerciseType.squat) {
       final leftHip = pose!.landmarks[PoseLandmarkType.leftHip];
       final leftKnee = pose!.landmarks[PoseLandmarkType.leftKnee];
@@ -130,13 +135,26 @@ class PosePainter extends CustomPainter {
          drawAngleArc(leftShoulder, leftElbow, leftWrist);
       }
     } else if (currentExercise == ExerciseType.plank) {
-      // Для планки рисуем угол бедра
       final leftShoulder = pose!.landmarks[PoseLandmarkType.leftShoulder];
       final leftHip = pose!.landmarks[PoseLandmarkType.leftHip];
       final leftKnee = pose!.landmarks[PoseLandmarkType.leftKnee];
       if (leftHip != null && leftShoulder != null && leftKnee != null && leftHip.likelihood > 0.6) {
          drawAngleArc(leftShoulder, leftHip, leftKnee);
       }
+    } else if (currentExercise == ExerciseType.bicepCurl) {
+       final leftShoulder = pose!.landmarks[PoseLandmarkType.leftShoulder];
+       final leftElbow = pose!.landmarks[PoseLandmarkType.leftElbow];
+       final leftWrist = pose!.landmarks[PoseLandmarkType.leftWrist];
+       if (leftElbow != null && leftShoulder != null && leftWrist != null && leftElbow.likelihood > 0.6) {
+          drawAngleArc(leftShoulder, leftElbow, leftWrist);
+       }
+    } else if (currentExercise == ExerciseType.sitUp) {
+       final leftShoulder = pose!.landmarks[PoseLandmarkType.leftShoulder];
+       final leftHip = pose!.landmarks[PoseLandmarkType.leftHip];
+       final leftKnee = pose!.landmarks[PoseLandmarkType.leftKnee];
+       if (leftHip != null && leftShoulder != null && leftKnee != null && leftHip.likelihood > 0.6) {
+          drawAngleArc(leftShoulder, leftHip, leftKnee);
+       }
     }
   }
 

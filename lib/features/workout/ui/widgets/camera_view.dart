@@ -3,12 +3,13 @@ import 'package:camera/camera.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:google_mlkit_pose_detection/google_mlkit_pose_detection.dart';
-import 'package:provider/provider.dart'; // 👇
+import 'package:provider/provider.dart';
 import '../../../../core/camera_utils.dart';
 import '../../logic/workout_logic.dart'; 
 import 'package:kinetra/features/settings/settings_logic.dart';
 import 'pose_painter.dart';
 
+/// Виджет для отображения камеры и обработки потока изображений через ML Kit.
 class CameraView extends StatefulWidget {
   final Function(Pose pose) onPoseDetected;
   final ExerciseType currentExercise;
@@ -25,7 +26,7 @@ class CameraView extends StatefulWidget {
 
 class _CameraViewState extends State<CameraView> {
   CameraController? _controller;
-  bool _isBusy = false;
+  bool _isBusy = false; // Флаг, чтобы не обрабатывать кадры, если предыдущий еще в работе
   CameraLensDirection _currentDirection = CameraLensDirection.front;
   
   final PoseDetector _poseDetector = PoseDetector(options: PoseDetectorOptions());
@@ -50,6 +51,7 @@ class _CameraViewState extends State<CameraView> {
     _controller = null;
   }
 
+  /// Инициализация контроллера камеры.
   Future<void> _initializeCamera() async {
     final cameras = await availableCameras();
     var camera = cameras.firstWhere(
@@ -75,6 +77,7 @@ class _CameraViewState extends State<CameraView> {
     }
   }
   
+  /// Переключение между фронтальной и задней камерой.
   void _switchCamera() async {
     if (_isBusy) return;
     await _stopCamera();
@@ -86,19 +89,22 @@ class _CameraViewState extends State<CameraView> {
     _initializeCamera();
   }
 
+  /// Обработка кадра с камеры.
   Future<void> _processCameraImage(CameraImage image) async {
     if (_isBusy) return;
     _isBusy = true;
 
     try {
-      // Получаем настройки
+      // Получаем настройки (нужно для флага отображения скелета)
       final settings = Provider.of<SettingsLogic>(context, listen: false);
 
+      // Подготовка данных для ML Kit
       final Size imageSize = Size(image.width.toDouble(), image.height.toDouble());
       final camera = _controller!.description;
       final imageRotation = CameraUtils.rotationIntToImageRotation(camera.sensorOrientation);
       final inputImageFormat = InputImageFormatValue.fromRawValue(image.format.raw) ?? InputImageFormat.nv21;
 
+      // Сборка байтов
       final WriteBuffer allBytes = WriteBuffer();
       for (final Plane plane in image.planes) {
         allBytes.putUint8List(plane.bytes);
@@ -113,6 +119,8 @@ class _CameraViewState extends State<CameraView> {
       );
 
       final inputImage = InputImage.fromBytes(bytes: bytes, metadata: metadata);
+      
+      // Распознавание позы
       final List<Pose> poses = await _poseDetector.processImage(inputImage);
 
       if (poses.isNotEmpty) {
@@ -128,7 +136,7 @@ class _CameraViewState extends State<CameraView> {
                   imageRotation,
                   _currentDirection == CameraLensDirection.front,
                   widget.currentExercise,
-                  settings.showSkeleton // 👈 Передаем настройку скелета
+                  settings.showSkeleton 
               ),
             );
           });
@@ -154,6 +162,8 @@ class _CameraViewState extends State<CameraView> {
       children: [
         CameraPreview(_controller!),
         if (_customPaint != null) _customPaint!,
+        
+        // Кнопка переключения камеры
         Positioned(
           top: 50,
           right: 20,

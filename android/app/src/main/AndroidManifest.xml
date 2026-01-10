@@ -4,7 +4,7 @@
     <uses-feature android:name="android.hardware.camera" />
     <uses-permission android:name="android.permission.WAKE_LOCK"/>
     <application
-        android:label="kinetra"
+        android:label="Kinetra"
         android:name="${applicationName}"
         android:icon="@mipmap/launcher_icon">
         <activity

@@ -1,18 +1,29 @@
 import 'package:flutter/material.dart';
 import 'package:permission_handler/permission_handler.dart';
-// Импортируем новый экран
+import 'package:shared_preferences/shared_preferences.dart';
 import 'features/home/ui/home_screen.dart';
+import 'features/onboarding/ui/onboarding_screen.dart';
 
+/// Точка входа в приложение.
 void main() async {
   WidgetsFlutterBinding.ensureInitialized();
   
+  // Запрашиваем разрешение на камеру при старте
   await Permission.camera.request();
+  
+  // Проверяем, прошел ли пользователь онбординг (обучение)
+  final prefs = await SharedPreferences.getInstance();
+  final bool seenOnboarding = prefs.getBool('seen_onboarding') ?? false;
 
-  runApp(const KinetraApp());
+  // Выбираем стартовый экран
+  runApp(KinetraApp(startScreen: seenOnboarding ? const HomeScreen() : const OnboardingScreen()));
 }
 
+/// Корневой виджет приложения.
 class KinetraApp extends StatelessWidget {
-  const KinetraApp({super.key});
+  final Widget startScreen;
+  
+  const KinetraApp({super.key, required this.startScreen});
 
   @override
   Widget build(BuildContext context) {
@@ -25,7 +36,7 @@ class KinetraApp extends StatelessWidget {
         primarySwatch: Colors.green,
         useMaterial3: true,
       ),
-      home: const HomeScreen(), // 👈 СТАРТУЕМ С МЕНЮ
+      home: startScreen, 
     );
   }
 }

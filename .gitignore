@@ -60,3 +60,4 @@ app.*.map.json
 !/android/gradlew
 !/android/gradlew.bat
 /android/local_repo/
+.dart_tool/

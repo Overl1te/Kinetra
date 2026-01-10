@@ -72,7 +72,7 @@ Kinetra поддерживает 5 режимов тренировок с уни
 
 1. **Клонировать репозиторий:**
    ```bash
-   git clone [https://github.com/Overl1te/kinetra.git](https://github.com/Overl1te/kinetra.git)
+   git clone https://github.com/Overl1te/kinetra.git
    cd kinetra
    ``` 
 2. **Установить зависимости:**
